@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Paperless-ngx verbinden",
-        "description": "Adresse deiner Paperless-ngx-Instanz und ein API-Token (Paperless: Mein Profil → API-Token). Für das Bearbeiten braucht der Benutzer Änderungsrechte.",
+        "description": "Adresse deiner Paperless-ngx-Instanz und ein API-Token (Paperless: Mein Profil → API-Token). Für das Bearbeiten braucht der Benutzer Änderungsrechte.\n\nGefällt Dir die Integration? Abonniere den Kanal: {abo_url} · Unterstützen: {linktree_url}",
         "data": {
           "url": "Adresse (URL)",
           "api_key": "API-Token",
@@ -16,7 +16,8 @@
           "url": "Adresse (URL)",
           "api_key": "API-Token",
           "verify_ssl": "SSL-Zertifikat prüfen"
-        }
+        },
+        "description": "Gefällt Dir die Integration? Abonniere den Kanal: {abo_url} · Unterstützen: {linktree_url}"
       },
       "reauth_confirm": {
         "title": "Neu anmelden",
@@ -43,12 +44,10 @@
     "step": {
       "init": {
         "title": "Paperless Manager – Optionen",
-        "description": "Installierte Version: {version}\n{update_info}\n\nDie Einzelschalter für experimentelle Funktionen erscheinen, sobald der Hauptschalter gespeichert ist.",
+        "description": "Installierte Version: {version}\n{update_info}\n\nGefällt Dir die Integration? Abonniere den Kanal: {abo_url} · Unterstützen: {linktree_url}",
         "data": {
           "scan_interval": "Abfrageintervall (Sekunden)",
-          "max_documents": "Anzahl geladener Dokumente (neueste zuerst)",
-          "experimental_enabled": "Experimentelle Funktionen anzeigen",
-          "exp_edit": "Experimentell: Dokumente und Namen bearbeiten"
+          "max_documents": "Anzahl geladener Dokumente (neueste zuerst)"
         }
       }
     }

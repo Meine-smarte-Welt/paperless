@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 2fc54df66218bcb9ca5d8a75a93f0235b3eef35f24fbfa442e317e2a490e372e
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 811f2015ba1ac1c83528115722d6ec0784bf606abd35b19f7dfde69d58577fe5
 """Manager: hält den Zustand, fragt Paperless-ngx ab und führt Änderungen aus."""
 from __future__ import annotations
 
@@ -32,7 +32,6 @@ from .const import (
     LOGGER,
     MAX_NAME_LEN,
     MAX_TITLE_LEN,
-    OPT_EXPERIMENTAL,
     OPT_MAX_DOCUMENTS,
     OPT_SCAN_INTERVAL,
     VERSION,
@@ -94,13 +93,8 @@ class PaperlessManager:
         return int(self.entry.options.get(OPT_MAX_DOCUMENTS, DEFAULT_MAX_DOCUMENTS))
 
     def feature_enabled(self, key: str) -> bool:
-        """Experimentelle Funktion nur aktiv, wenn Hauptschalter UND Einzelschalter an."""
-        if not self.entry.options.get(OPT_EXPERIMENTAL, False):
-            return False
-        for feat in EXPERIMENTAL_FEATURES:
-            if feat["key"] == key:
-                return bool(self.entry.options.get(feat["option"], False))
-        return False
+        """Experimentelle Funktionen sind seit 1.0.0b2 immer aktiv (nur gekennzeichnet)."""
+        return any(feat["key"] == key for feat in EXPERIMENTAL_FEATURES)
 
     # --- Lebenszyklus -------------------------------------------------
     async def async_start(self) -> None:
@@ -281,7 +275,7 @@ class PaperlessManager:
                 "max_documents": self.max_documents,
             },
             "experimental": {
-                "enabled": bool(self.entry.options.get(OPT_EXPERIMENTAL, False)),
+                "enabled": True,
                 "count": len(EXPERIMENTAL_FEATURES),
                 "features": {f["key"]: self.feature_enabled(f["key"]) for f in EXPERIMENTAL_FEATURES},
             },

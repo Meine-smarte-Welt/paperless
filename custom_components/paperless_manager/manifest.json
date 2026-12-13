@@ -11,5 +11,5 @@
   "issue_tracker": "https://github.com/meine-smarte-welt/paperless_manager/issues",
   "loggers": ["pypaperless"],
   "requirements": ["pypaperless==5.2.3"],
-  "version": "1.0.0b1"
+  "version": "1.0.0b2"
 }

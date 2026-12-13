@@ -1,6 +1,6 @@
-// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): d9eec69dd428f5430f54a7c00697d83d9e11797b97af47739fc02b6924326099
+// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): ecee3fc0c91461977601abd8f322cda81605dd29d7aee7c4bd9ce8a8841c2db5
 /* Paperless Manager Card – Karte mit Kategorien für Paperless-ngx (Meine smarte Welt) */
-const CARD_VERSION = "1.0.0b1";
+const CARD_VERSION = "1.0.0b2";
 const CARD_TAG = "paperless-manager-card";
 const EDITOR_TAG = "paperless-manager-card-editor";
 const WS = "paperless_manager";
@@ -16,8 +16,342 @@ const TAB_META = {
 };
 const CATEGORY_ICON_COLOR_KEYS = Object.fromEntries(TAB_ORDER.map((k) => [k, `color_icon_${k}`]));
 
-// Experimentelle Funktionen – schlüsselgleich zu EXPERIMENTAL_FEATURES im Backend
-const EXPERIMENTAL = { edit: { icon: "mdi:pencil", label: "exp_edit_label" } };
+// --- Rückmeldung, experimentelle Funktionen und „Meine smarte Welt“ (seit 1.3.0) ------
+/* Rückmeldeknöpfe für die Karten von „Meine smarte Welt“ – übernommen aus der Vorlage
+   14_Vorlage-Rueckmeldung-Karte.md (Content System 4.6.0), in die Karte eingefügt (ohne export).
+   Ergänzt nach Regelwerk 12, Teil 0.11 und 0.13:
+   - Texte für alle Projektsprachen (nl, fr, es, sr, sr-Latn), Sprach-Tag wird nicht blind gekürzt,
+   - YouTube-Link mit ?sub_confirmation=1 und „Unterstützen“ (Linktree),
+   - Haken: onSent nach erfolgreichem Senden; Kreuz: onSent, wenn die Feedback-Seite nach dem
+     Absenden ein zweites Mal lädt (die Seite läuft ohne Skripte, so wie in FRITZ!Box Netzwerk),
+   - onClosed beim Schließen des Fensters, Liste mit Vermerk „Rückmeldung gegeben“.
+   Gesendet wird nur nach einem Klick auf „Senden“ bzw. „Absenden“; keine Namen, IDs, Adressen. */
+const MSW_ZIEL = 'https://feedback.meinesmartewelt.de/';
+const MSW_TICKETS = 'https://meinesmartewelt.de/meine-tickets';
+const MSW_UNTERSTUETZEN = 'https://meinesmartewelt.de/linktree';
+// Symbole aus Home Assistant (Material Design Icons). Für TikTok gibt es dort keines, deshalb die Note.
+const MSW_KANAELE = [
+  ['YouTube', 'mdi:youtube', 'https://www.youtube.com/@meinesmartewelt?sub_confirmation=1'],
+  ['Facebook', 'mdi:facebook', 'https://www.facebook.com/meinesmartewelt'],
+  ['Instagram', 'mdi:instagram', 'https://www.instagram.com/meinesmartewelt'],
+  ['TikTok', 'mdi:music-note', 'https://www.tiktok.com/@meinesmartewelt'],
+  ['GitHub', 'mdi:github', 'https://github.com/meine-smarte-welt'],
+  ['Blog', 'mdi:web', 'https://meinesmartewelt.de']];
+const MSW_TEXTE = {
+  de: {neu: 'Neu', experimentell: 'Experimentell', ok: 'Funktioniert bei mir', fehler: 'Fehler melden',
+    okTitel: 'Funktion als getestet melden?', fehlerTitel: 'Fehler melden', wunschTitel: 'Dein Wunsch', meldungTitel: 'Deine Rückmeldung',
+    gesendet: 'Das wird an meinesmartewelt.de gesendet:',
+    senden: 'Senden', abbrechen: 'Abbrechen', schliessen: 'Schließen', danke: 'Danke, angekommen.',
+    weg: 'Senden nicht möglich.', formular: 'Im Browser öffnen', rueck: 'Rückmeldung geben', wunsch: 'Wunsch vorschlagen',
+    hilfe: 'Individuelle Hilfe: meine Tickets', folgen: 'Folgen unterstützt meine Arbeit.', unterstuetzen: 'Unterstützen',
+    liste: 'Experimentelle Funktionen', bitte: 'Mit der Maus über „Experimentell“ fahren (am Handy antippen): ✓ funktioniert, ✕ Fehler.',
+    keine: 'Aktuell gibt es keine experimentellen Funktionen.', gegeben: 'Rückmeldung gegeben'},
+  en: {neu: 'New', experimentell: 'Experimental', ok: 'Works for me', fehler: 'Report a problem',
+    okTitel: 'Report this feature as tested?', fehlerTitel: 'What happened?', wunschTitel: 'Your wish', meldungTitel: 'Your feedback',
+    gesendet: 'This will be sent to meinesmartewelt.de:',
+    senden: 'Send', abbrechen: 'Cancel', schliessen: 'Close', danke: 'Thank you, received.',
+    weg: 'Could not send.', formular: 'Open in browser', rueck: 'Give feedback', wunsch: 'Request a feature',
+    hilfe: 'Individual help: my tickets', folgen: 'Following supports my work.', unterstuetzen: 'Support',
+    liste: 'Experimental features', bitte: 'Hover over “Experimental” (tap on a phone): ✓ works, ✕ problem.',
+    keine: 'There are no experimental features at the moment.', gegeben: 'Feedback given'},
+  nl: {neu: 'Nieuw', experimentell: 'Experimenteel', ok: 'Werkt bij mij', fehler: 'Probleem melden',
+    okTitel: 'Functie als getest melden?', fehlerTitel: 'Probleem melden', wunschTitel: 'Jouw wens', meldungTitel: 'Jouw feedback',
+    gesendet: 'Dit wordt naar meinesmartewelt.de gestuurd:',
+    senden: 'Versturen', abbrechen: 'Annuleren', schliessen: 'Sluiten', danke: 'Bedankt, ontvangen.',
+    weg: 'Versturen niet mogelijk.', formular: 'In browser openen', rueck: 'Feedback geven', wunsch: 'Wens voorstellen',
+    hilfe: 'Persoonlijke hulp: mijn tickets', folgen: 'Volgen steunt mijn werk.', unterstuetzen: 'Steunen',
+    liste: 'Experimentele functies', bitte: 'Beweeg de muis over „Experimenteel” (op de telefoon tikken): ✓ werkt, ✕ probleem.',
+    keine: 'Er zijn momenteel geen experimentele functies.', gegeben: 'Feedback gegeven'},
+  fr: {neu: 'Nouveau', experimentell: 'Expérimental', ok: 'Ça marche chez moi', fehler: 'Signaler un problème',
+    okTitel: 'Signaler cette fonction comme testée ?', fehlerTitel: 'Signaler un problème', wunschTitel: 'Ton souhait', meldungTitel: 'Ton retour',
+    gesendet: 'Ceci sera envoyé à meinesmartewelt.de :',
+    senden: 'Envoyer', abbrechen: 'Annuler', schliessen: 'Fermer', danke: 'Merci, bien reçu.',
+    weg: 'Envoi impossible.', formular: 'Ouvrir dans le navigateur', rueck: 'Donner un retour', wunsch: 'Proposer une idée',
+    hilfe: 'Aide individuelle : mes tickets', folgen: 'Me suivre soutient mon travail.', unterstuetzen: 'Soutenir',
+    liste: 'Fonctions expérimentales', bitte: 'Survole « Expérimental » avec la souris (touche sur mobile) : ✓ fonctionne, ✕ problème.',
+    keine: 'Il n’y a actuellement aucune fonction expérimentale.', gegeben: 'Retour envoyé'},
+  es: {neu: 'Nuevo', experimentell: 'Experimental', ok: 'Me funciona', fehler: 'Informar de un problema',
+    okTitel: '¿Marcar esta función como probada?', fehlerTitel: 'Informar de un problema', wunschTitel: 'Tu deseo', meldungTitel: 'Tu opinión',
+    gesendet: 'Esto se enviará a meinesmartewelt.de:',
+    senden: 'Enviar', abbrechen: 'Cancelar', schliessen: 'Cerrar', danke: 'Gracias, recibido.',
+    weg: 'No se pudo enviar.', formular: 'Abrir en el navegador', rueck: 'Dar tu opinión', wunsch: 'Proponer una idea',
+    hilfe: 'Ayuda individual: mis tickets', folgen: 'Seguirme apoya mi trabajo.', unterstuetzen: 'Apoyar',
+    liste: 'Funciones experimentales', bitte: 'Pasa el ratón sobre «Experimental» (en el móvil, tócalo): ✓ funciona, ✕ problema.',
+    keine: 'Actualmente no hay funciones experimentales.', gegeben: 'Opinión enviada'},
+  sr: {neu: 'Ново', experimentell: 'Експериментално', ok: 'Ради код мене', fehler: 'Пријави грешку',
+    okTitel: 'Пријавити функцију као тестирану?', fehlerTitel: 'Пријави грешку', wunschTitel: 'Ваша жеља', meldungTitel: 'Ваше мишљење',
+    gesendet: 'Ово ће бити послато на meinesmartewelt.de:',
+    senden: 'Пошаљи', abbrechen: 'Откажи', schliessen: 'Затвори', danke: 'Хвала, примљено.',
+    weg: 'Слање није могуће.', formular: 'Отвори у прегледачу', rueck: 'Пошаљи мишљење', wunsch: 'Предложи жељу',
+    hilfe: 'Индивидуална помоћ: моји тикети', folgen: 'Праћење подржава мој рад.', unterstuetzen: 'Подржи',
+    liste: 'Експерименталне функције', bitte: 'Пређите мишем преко „Експериментално” (на телефону додирните): ✓ ради, ✕ грешка.',
+    keine: 'Тренутно нема експерименталних функција.', gegeben: 'Мишљење послато'},
+  'sr-Latn': {neu: 'Novo', experimentell: 'Eksperimentalno', ok: 'Radi kod mene', fehler: 'Prijavi grešku',
+    okTitel: 'Prijaviti funkciju kao testiranu?', fehlerTitel: 'Prijavi grešku', wunschTitel: 'Vaša želja', meldungTitel: 'Vaše mišljenje',
+    gesendet: 'Ovo će biti poslato na meinesmartewelt.de:',
+    senden: 'Pošalji', abbrechen: 'Otkaži', schliessen: 'Zatvori', danke: 'Hvala, primljeno.',
+    weg: 'Slanje nije moguće.', formular: 'Otvori u pregledaču', rueck: 'Pošalji mišljenje', wunsch: 'Predloži želju',
+    hilfe: 'Individualna pomoć: moji tiketi', folgen: 'Praćenje podržava moj rad.', unterstuetzen: 'Podrži',
+    liste: 'Eksperimentalne funkcije', bitte: 'Pređite mišem preko „Eksperimentalno” (na telefonu dodirnite): ✓ radi, ✕ greška.',
+    keine: 'Trenutno nema eksperimentalnih funkcija.', gegeben: 'Mišljenje poslato'}};
+// Sprache wie in der Karte: sr-Latn bleibt sr-Latn (nicht blind kürzen), sonst Sprachteil, Rückfall Englisch.
+const mswSprache = hass => {
+  const l = String(hass?.language || '');
+  if (/^sr\b/i.test(l)) return /latn/i.test(l) ? 'sr-Latn' : 'sr';
+  return ['de', 'nl', 'fr', 'es'].find(x => l.startsWith(x)) || 'en';
+};
+const mswText = hass => MSW_TEXTE[mswSprache(hass)];
+
+const MSW_STIL = `
+.msw-marke{display:inline-flex;position:relative;align-items:center;justify-content:center;min-width:96px;min-height:24px;white-space:nowrap}
+.msw-badge{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:#ed8c2a;color:#1a231c}
+.msw-badge.neu{background:#3b6642;color:#fff}
+.msw-knopf{width:24px;height:24px;border-radius:50%;border:1px solid currentColor;background:transparent;cursor:pointer;font-weight:700;line-height:1;padding:0}
+.msw-knopf.ja{color:var(--success-color,#2e7d32);left:calc(50% - 28px)}.msw-knopf.nein{color:var(--error-color,#c62828);left:calc(50% + 4px)}
+.msw-marke>.msw-badge{cursor:pointer}
+.msw-marke>.msw-knopf{position:absolute;top:0;visibility:hidden}
+.msw-marke.offen>.msw-knopf,.msw-marke:has(>:focus-visible)>.msw-knopf{visibility:visible}
+.msw-marke.offen>.msw-badge,.msw-marke:has(>.msw-knopf:focus-visible)>.msw-badge{opacity:0}
+@media (hover:hover) and (pointer:fine){.msw-marke:hover>.msw-knopf{visibility:visible}.msw-marke:hover>.msw-badge{opacity:0;pointer-events:none}}
+.msw-liste{margin-top:12px;border:1px solid var(--divider-color,#ccc);border-radius:8px;padding:8px 12px;flex-basis:100%}
+.msw-liste summary{cursor:pointer;font-weight:700}
+.msw-liste h4{margin:12px 0 2px}
+.msw-zeile{display:flex;align-items:center;gap:8px;padding:4px 0}
+.msw-zeile>span:first-child{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.msw-zeile small{opacity:.6}
+.msw-dialog{border:0;border-radius:12px;padding:20px;width:min(420px,92vw);background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);white-space:normal;font-weight:400}
+.msw-dialog::backdrop{background:rgba(0,0,0,.5)}
+.msw-fenster{box-sizing:border-box;width:min(660px,96vw);max-width:96vw;padding:12px}
+.msw-fenster iframe{display:block;width:100%;height:min(72vh,820px);border:1px solid var(--divider-color,#ccc);border-radius:8px;background:#fff}
+.msw-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-weight:700}
+.msw-welt{margin-top:12px;border:1px solid var(--divider-color,#ccc);border-radius:8px;padding:8px 12px;flex-basis:100%}
+.msw-welt summary{cursor:pointer;font-weight:700}
+.msw-welt p{margin:8px 0 0}
+.msw-welt a{display:inline-flex;align-items:center;gap:6px}
+.msw-welt ha-icon{--mdc-icon-size:20px}
+.msw-dialog pre{white-space:pre-wrap;font-size:12px;opacity:.8}
+.msw-reihe{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.msw-reihe>button,.msw-reihe>a{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--divider-color,#ccc);background:transparent;color:inherit;cursor:pointer;text-decoration:none}
+.msw-reihe>button.haupt{background:#3b6642;border-color:#3b6642;color:#fff}`;
+
+function mswEl(tag, attrs, ...kinder) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) k.startsWith('on') ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v);
+  el.append(...kinder.filter(x => x !== null && x !== undefined && x !== false));
+  return el;
+}
+
+const mswUmgebung = hass => hass?.config?.version ? 'Home Assistant ' + hass.config.version : '';
+const mswLink = (ziel, ...inhalt) => mswEl('a', {href: ziel, target: '_blank', rel: 'noopener noreferrer'}, ...inhalt);
+const mswSymbol = name => mswEl('ha-icon', {icon: name, 'aria-hidden': 'true'});
+
+function mswZeigen(huelle, dialog, info) {
+  dialog.addEventListener('cancel', () => setTimeout(() => dialog.remove()));
+  dialog.addEventListener('close', () => info?.onClosed?.());
+  // Klicks und Tasten bleiben im Fenster, damit Akkordeons darunter nicht umschalten.
+  for (const name of ['click', 'keydown']) dialog.addEventListener(name, e => e.stopPropagation());
+  huelle.append(dialog);
+  dialog.showModal();
+}
+
+/* Adresse der Feedback-Seite mit vorausgefüllten Feldern. */
+function mswAdresse(info, art) {
+  const de = String(info.hass?.language || '').startsWith('de');
+  return MSW_ZIEL + '?' + new URLSearchParams({popup: '1', lang: de ? 'de' : 'en', art, projekt: info.projekt,
+    version: info.version || '', funktion: info.funktion || '', umgebung: mswUmgebung(info.hass), quelle: 'karte'});
+}
+
+/* Rotes Kreuz, Rückmeldung und Wunsch: die Seite selbst in einem Fenster. */
+function mswFenster(huelle, info, art) {
+  const t = mswText(info.hass), adresse = mswAdresse(info, art);
+  const dialog = mswEl('dialog', {class: 'msw-dialog msw-fenster', 'aria-label': t[art + 'Titel']});
+  const zu = () => { dialog.close(); dialog.remove(); };
+  dialog.append(
+    mswEl('div', {class: 'msw-kopf'}, mswEl('span', {}, t[art + 'Titel']),
+      mswEl('div', {class: 'msw-reihe', style: 'margin:0'}, mswEl('button', {type: 'button', onclick: zu}, t.schliessen))),
+    mswEl('iframe', {src: adresse, title: t[art + 'Titel'], referrerpolicy: 'no-referrer',
+      sandbox: 'allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox'}),
+    mswEl('div', {class: 'msw-reihe'}, mswLink(adresse, t.formular), mswLink(MSW_TICKETS, t.hilfe)));
+  // 0.11: Erst das Absenden lädt die Seite ein zweites Mal. Abbrechen blendet nichts aus.
+  let ladungen = 0;
+  dialog.querySelector('iframe').addEventListener('load', () => {
+    if (art === 'fehler' && ++ladungen === 2) info.onSent?.(info.funktion);
+  });
+  mswZeigen(huelle, dialog, info);
+}
+
+/* Grüner Haken: kurze Rückfrage, was gesendet wird. */
+function mswBestaetigen(huelle, info) {
+  const t = mswText(info.hass);
+  const daten = {art: 'ok', projekt: info.projekt, version: info.version || '', funktion: info.funktion || '',
+    umgebung: mswUmgebung(info.hass), quelle: 'karte'};
+  const meldung = mswEl('p', {role: 'status'});
+  const dialog = mswEl('dialog', {class: 'msw-dialog'});
+  const zu = () => { dialog.close(); dialog.remove(); };
+  const senden = mswEl('button', {type: 'button', class: 'haupt', onclick: async () => {
+    senden.disabled = true;
+    try {
+      const r = await fetch(MSW_ZIEL, {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({...daten, text: ''}), credentials: 'omit', referrerPolicy: 'no-referrer'});
+      if (!r.ok) throw new Error(String(r.status));
+      info.onSent?.(info.funktion);
+      meldung.textContent = t.danke; senden.remove(); setTimeout(zu, 1500);
+    } catch (e) {
+      senden.disabled = false;
+      meldung.replaceChildren(t.weg + ' ', mswLink(mswAdresse(info, 'ok'), t.formular));
+    }
+  }}, t.senden);
+  const angaben = [daten.projekt, daten.version, daten.funktion, daten.umgebung].filter(Boolean).join('\n');
+  dialog.append(mswEl('h3', {}, t.okTitel), mswEl('p', {}, t.gesendet), mswEl('pre', {}, angaben), meldung,
+    mswEl('div', {class: 'msw-reihe'}, senden, mswEl('button', {type: 'button', onclick: zu}, t.abbrechen)));
+  mswZeigen(huelle, dialog, info);
+}
+
+function mswKnopf(huelle, info, art, klasse, zeichen, titel) {
+  return mswEl('button', {type: 'button', class: klasse, title: titel, 'aria-label': titel,
+    onclick: e => { e.stopPropagation(); e.preventDefault(); (art === 'ok' ? mswBestaetigen : mswFenster)(huelle, info, art); }}, zeichen);
+}
+
+function mswMarke(info) {
+  const t = mswText(info.hass), art = info.art === 'neu' ? 'neu' : 'experimentell';
+  const huelle = mswEl('span', {class: 'msw-marke'}, mswEl('style', {}, MSW_STIL), mswEl('span', {class: 'msw-badge ' + art}, t[art]));
+  huelle.append(mswKnopf(huelle, info, 'ok', 'msw-knopf ja', '✓', t.ok), mswKnopf(huelle, info, 'fehler', 'msw-knopf nein', '✕', t.fehler));
+  mswAufklappen(huelle);
+  return huelle;
+}
+
+/* Antippen und Tastatur: Aus dem Badge werden Haken und Kreuz. Gelauscht wird am ganzen Zeichen, weil manche
+   Handys „hover“ melden und der Klick dann neben dem Badge landet. */
+function mswAufklappen(huelle) {
+  const badge = huelle.querySelector('.msw-badge');
+  badge.setAttribute('role', 'button');
+  badge.setAttribute('tabindex', '0');
+  const auf = e => {
+    if (e.target.closest('.msw-knopf, dialog')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    huelle.getRootNode().querySelectorAll('.msw-marke.offen').forEach(x => x.classList.remove('offen'));
+    huelle.classList.add('offen');
+  };
+  huelle.addEventListener('click', auf);
+  huelle.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') auf(e); });
+  // Nur die Maus schließt beim Verlassen; nach dem Antippen bleiben Haken und Kreuz stehen.
+  huelle.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') huelle.classList.remove('offen'); });
+}
+
+/* Alle experimentellen Funktionen, nach Gruppen, für den Einstellungsbereich. Aufgeklappt.
+   info.gegeben (Set): Funktionen mit Rückmeldung in dieser Version bekommen den Vermerk (0.11). */
+function mswExperimentell(info) {
+  const t = mswText(info.hass), sprache = mswSprache(info.hass);
+  const wort = x => typeof x === 'string' ? x : x ? (x[sprache] || x.en || x.de) : '';
+  const alle = info.funktionen || [];
+  const bereich = mswEl('details', {class: 'msw-liste', open: ''},
+    mswEl('summary', {}, t.liste + ' (' + alle.length + ')'), mswEl('p', {}, alle.length ? t.bitte : t.keine));
+  const gruppen = new Map();
+  for (const f of alle) gruppen.set(wort(f.gruppe), [...(gruppen.get(wort(f.gruppe)) || []), f]);
+  for (const [name, liste] of gruppen) {
+    if (name) bereich.append(mswEl('h4', {}, name));
+    for (const f of liste) bereich.append(mswEl('div', {class: 'msw-zeile', 'data-key': f.key},
+      mswEl('span', {}, wort(f.label) || f.key, f.since ? mswEl('small', {}, ' ' + f.since) : null,
+        info.gegeben?.has(f.key) ? mswEl('small', {class: 'msw-gegeben'}, ' · ' + t.gegeben) : null),
+      mswMarke({...info, art: 'experimentell', funktion: f.key})));
+  }
+  bereich.addEventListener('click', e => e.stopPropagation());
+  return bereich;
+}
+
+/* Bereich „Meine smarte Welt“ für den Einstellungsbereich. */
+function mswKanal(info) {
+  const t = mswText(info.hass);
+  const bereich = mswEl('details', {class: 'msw-welt', open: ''}, mswEl('summary', {}, 'Meine smarte Welt'),
+    mswEl('p', {}, t.folgen),
+    mswEl('div', {class: 'msw-reihe'}, ...MSW_KANAELE.map(([name, symbol, ziel]) => mswLink(ziel, mswSymbol(symbol), name))),
+    mswEl('div', {class: 'msw-reihe'}, mswLink(MSW_TICKETS, mswSymbol('mdi:lifebuoy'), t.hilfe),
+      mswLink(MSW_UNTERSTUETZEN, mswSymbol('mdi:heart-outline'), t.unterstuetzen)));
+  bereich.addEventListener('click', e => e.stopPropagation());
+  return bereich;
+}
+
+function mswEinstellungen(info) {
+  const t = mswText(info.hass);
+  const huelle = mswEl('div', {class: 'msw-reihe'}, mswEl('style', {}, MSW_STIL));
+  huelle.append(mswKnopf(huelle, info, 'meldung', '', t.rueck, t.rueck), mswKnopf(huelle, info, 'wunsch', '', t.wunsch, t.wunsch));
+  if (info.funktionen) huelle.append(mswExperimentell(info));
+  huelle.append(mswKanal(info));
+  return huelle;
+}
+
+/* Anbindung an eine Karte. Die Karte setzt Plätze in ihr HTML:
+     <span class="msw-slot" data-msw="schluessel" data-msw-ort="ort"></span>   (Badge einer Funktion, nur bei Registry-Schlüsseln)
+     <div class="msw-slot" data-msw-ort="einstellungen"></div>                  (Rückmeldung, Wunsch, Liste, Meine smarte Welt)
+   und ruft nach jedem Zeichnen fuellen(wurzel) auf. cfg: {projekt, version, funktionen, neuZeichnen}. */
+function mswAnbindung(karte, cfg) {
+  const key = cfg.projekt + '_feedback';
+  const st = {els: new Map(), sig: '', shown: new Set(), pending: new Set(), loaded: false};
+  const info = extra => ({projekt: cfg.projekt, version: cfg.version, hass: karte._hass,
+    onSent: k => gesendet(k), onClosed: () => geschlossen(), ...extra});
+  const lesen = () => karte._hass?.callWS
+    ? karte._hass.callWS({type: 'frontend/get_user_data', key}).then(r => {
+        const v = r && r.value;
+        return v && v.version === cfg.version && Array.isArray(v.keys) ? v.keys.filter(k => typeof k === 'string') : [];
+      })
+    : Promise.resolve([]);
+  const gesendet = k => {
+    if (!k) return;
+    st.pending.add(k);
+    lesen().catch(() => []).then(keys => {
+      const alle = new Set([...keys, ...st.shown, ...st.pending]);
+      return karte._hass.callWS({type: 'frontend/set_user_data', key, value: {version: cfg.version, keys: [...alle]}});
+    }).catch(() => {});
+  };
+  // Erst nach dem Schließen des Fensters ausblenden (sonst verschwände das offene Fenster mit).
+  const geschlossen = () => {
+    st.pending.forEach(k => st.shown.add(k));
+    const neu = st.pending.size > 0;
+    st.pending.clear();
+    if (neu) setTimeout(() => cfg.neuZeichnen && cfg.neuZeichnen());
+  };
+  const bekannt = k => (cfg.funktionen || []).some(f => f.key === k);
+  return {
+    // Zeile mit Badge „Experimentell“; leer, wenn die Funktion nicht (mehr) experimentell ist oder schon eine Rückmeldung hat (0.11).
+    zeile(k, ort = '') {
+      if (!bekannt(k) || st.shown.has(k)) return '';
+      return `<span class="msw-slot" style="display:contents" data-msw="${k}" data-msw-ort="${ort}"></span>`;
+    },
+    einstellungen() { return '<div class="msw-slot" style="display:contents" data-msw-ort="einstellungen"></div>'; },
+    laden() {
+      if (st.loaded || !karte._hass?.callWS) return;
+      st.loaded = true;
+      lesen().then(keys => { if (keys.length) { keys.forEach(k => st.shown.add(k)); cfg.neuZeichnen && cfg.neuZeichnen(); } }).catch(() => {});
+    },
+    fuellen(wurzel) {
+      if (!wurzel || !karte._hass) return;
+      const sig = mswSprache(karte._hass) + '|' + [...st.shown].sort().join(',');
+      if (sig !== st.sig) {
+        for (const [id, el] of st.els) if (!el.querySelector('dialog[open]')) st.els.delete(id);
+        st.sig = sig;
+      }
+      wurzel.querySelectorAll('.msw-slot').forEach(slot => {
+        const k = slot.dataset.msw || '';
+        const id = (slot.dataset.mswOrt || '') + '|' + k;
+        let el = st.els.get(id);
+        if (!el) {
+          el = k ? mswMarke(info({art: 'experimentell', funktion: k}))
+                 : mswEinstellungen(info({funktionen: cfg.funktionen || [], gegeben: new Set(st.shown)}));
+          st.els.set(id, el);
+        }
+        if (slot.firstChild !== el || slot.childNodes.length !== 1) slot.replaceChildren(el);
+      });
+    },
+  };
+}
+
+// Experimentelle Funktionen – schlüsselgleich zu EXPERIMENTAL_FEATURES im Backend und EXPERIMENTELL.md.
+// Immer aktiv, nur gekennzeichnet (Regelwerk 12, Teil 0.4/0.5).
+const MSW_PROJEKT = "paperless_manager";
+const EXPERIMENTAL = [
+  { key: "edit", since: "1.0.0b1", icon: "mdi:pencil", gruppe: { de: "Bearbeiten", en: "Editing", nl: "Bewerken" }, label: { de: "Dokumente und Namen bearbeiten", en: "Edit documents and names", nl: "Documenten en namen bewerken" } },
+];
 
 const COLOR_CONFIG_KEYS = {
   tab_active: { cssVar: "--pm-color-tab-active", fallback: "var(--primary-color, #03a9f4)" },
@@ -55,7 +389,6 @@ const DEFAULTS = {
   show_col_tags: true,
   show_col_pages: true,
   read_only: false,
-  show_experimental: false,
 };
 
 // ---- Sprachen ---------------------------------------------------------------------------------
@@ -81,15 +414,13 @@ const I18N = {
     err_invalid_api_key: "API-Token ungültig.", err_user_inactive_or_deleted: "Benutzer inaktiv oder gelöscht.", err_unexpected_response: "Unerwartete Antwort von Paperless-ngx.",
     err_no_entry: "Keine Paperless-Manager-Integration eingerichtet.", err_unauthorized: "Nur für Administratoren.", err_generic: "Fehler.",
     banner_error: "Verbindung zu Paperless-ngx gestört: {e}", banner_loading: "Lade Daten …",
-    acc_app: "App-Version", acc_conn: "Verbindung", acc_options: "Optionen", acc_exp: "Experimentell",
+    acc_app: "App-Version", acc_conn: "Verbindung", acc_options: "Optionen",
     v_card: "Karte", v_integration: "Integration", v_latest: "Neueste Version", v_checked: "Zuletzt geprüft", check_now: "Jetzt prüfen", view_release: "Release ansehen",
     update_hint: "Aktualisiere über HACS und starte Home Assistant neu. Danach Browser neu laden (Strg+F5).",
     version_mismatch: "Karte und Integration haben unterschiedliche Versionen. Browser-Cache leeren (Strg+F5).",
     check_failed: "Prüfung nicht möglich", up_to_date: "Aktuell", never: "noch nie",
     conn_status: "Status", connected: "Verbunden", disconnected: "Getrennt", server_url: "Adresse", server_version: "Paperless-ngx", last_refresh: "Letzte Aktualisierung", refresh: "Jetzt aktualisieren",
     opt_interval: "Abfrageintervall", opt_max: "Geladene Dokumente", opt_hint: "Änderbar unter Einstellungen → Geräte & Dienste → Paperless Manager → Konfigurieren.",
-    exp_info: "Experimentelle Funktionen sind ungeprüft und standardmäßig aus. Aktivieren: Optionen der Integration und hier im Karten-Editor.",
-    exp_edit_label: "Dokumente und Namen bearbeiten", exp_backend_on: "Backend: aktiv", exp_backend_off: "Backend: aus",
   },
   en: {
     tab_documents: "Documents", tab_correspondents: "Correspondents", tab_types: "Document types", tab_tags: "Tags", tab_settings: "Settings",
@@ -112,15 +443,13 @@ const I18N = {
     err_invalid_api_key: "Invalid API token.", err_user_inactive_or_deleted: "User inactive or deleted.", err_unexpected_response: "Unexpected response from Paperless-ngx.",
     err_no_entry: "No Paperless Manager integration set up.", err_unauthorized: "Administrators only.", err_generic: "Error.",
     banner_error: "Connection to Paperless-ngx disturbed: {e}", banner_loading: "Loading data …",
-    acc_app: "App version", acc_conn: "Connection", acc_options: "Options", acc_exp: "Experimental",
+    acc_app: "App version", acc_conn: "Connection", acc_options: "Options",
     v_card: "Card", v_integration: "Integration", v_latest: "Latest version", v_checked: "Last checked", check_now: "Check now", view_release: "View release",
     update_hint: "Update via HACS and restart Home Assistant. Then reload the browser (Ctrl+F5).",
     version_mismatch: "Card and integration have different versions. Clear the browser cache (Ctrl+F5).",
     check_failed: "Check not possible", up_to_date: "Up to date", never: "never",
     conn_status: "Status", connected: "Connected", disconnected: "Disconnected", server_url: "Address", server_version: "Paperless-ngx", last_refresh: "Last refresh", refresh: "Refresh now",
     opt_interval: "Polling interval", opt_max: "Loaded documents", opt_hint: "Change under Settings → Devices & services → Paperless Manager → Configure.",
-    exp_info: "Experimental features are untested and off by default. Enable them in the integration options and in the card editor.",
-    exp_edit_label: "Edit documents and names", exp_backend_on: "Backend: on", exp_backend_off: "Backend: off",
   },
   nl: {
     tab_documents: "Documenten", tab_correspondents: "Correspondenten", tab_types: "Documenttypen", tab_tags: "Tags", tab_settings: "Instellingen",
@@ -143,15 +472,13 @@ const I18N = {
     err_invalid_api_key: "Ongeldig API-token.", err_user_inactive_or_deleted: "Gebruiker inactief of verwijderd.", err_unexpected_response: "Onverwacht antwoord van Paperless-ngx.",
     err_no_entry: "Geen Paperless Manager-integratie ingesteld.", err_unauthorized: "Alleen voor beheerders.", err_generic: "Fout.",
     banner_error: "Verbinding met Paperless-ngx verstoord: {e}", banner_loading: "Gegevens laden …",
-    acc_app: "App-versie", acc_conn: "Verbinding", acc_options: "Opties", acc_exp: "Experimenteel",
+    acc_app: "App-versie", acc_conn: "Verbinding", acc_options: "Opties",
     v_card: "Kaart", v_integration: "Integratie", v_latest: "Nieuwste versie", v_checked: "Laatst gecontroleerd", check_now: "Nu controleren", view_release: "Release bekijken",
     update_hint: "Werk bij via HACS en herstart Home Assistant. Laad daarna de browser opnieuw (Ctrl+F5).",
     version_mismatch: "Kaart en integratie hebben verschillende versies. Wis de browsercache (Ctrl+F5).",
     check_failed: "Controle niet mogelijk", up_to_date: "Actueel", never: "nooit",
     conn_status: "Status", connected: "Verbonden", disconnected: "Verbroken", server_url: "Adres", server_version: "Paperless-ngx", last_refresh: "Laatste vernieuwing", refresh: "Nu vernieuwen",
     opt_interval: "Pollinginterval", opt_max: "Geladen documenten", opt_hint: "Wijzigen via Instellingen → Apparaten & diensten → Paperless Manager → Configureren.",
-    exp_info: "Experimentele functies zijn niet getest en standaard uit. Inschakelen in de opties van de integratie en in de kaarteditor.",
-    exp_edit_label: "Documenten en namen bewerken", exp_backend_on: "Backend: aan", exp_backend_off: "Backend: uit",
   },
 };
 
@@ -251,6 +578,10 @@ class PaperlessManagerCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
+    this._msw = mswAnbindung(this, {
+      projekt: MSW_PROJEKT, version: CARD_VERSION, funktionen: EXPERIMENTAL,
+      neuZeichnen: () => { this._render(); },
+    });
     this._config = { ...DEFAULTS };
     this._snap = null;
     this._tab = null;
@@ -294,6 +625,7 @@ class PaperlessManagerCard extends HTMLElement {
     const first = !this._hass;
     const langChanged = this._hass && this._hass.language !== hass.language;
     this._hass = hass;
+    this._msw.laden();
     if (first) this._subscribe();
     if (first || langChanged) this._render();
   }
@@ -389,7 +721,7 @@ class PaperlessManagerCard extends HTMLElement {
   }
   _canEdit() {
     const s = this._snap;
-    return !!(s && this._config.show_experimental && s.experimental?.features?.edit && !this._config.read_only && this._isAdmin());
+    return !!(s && s.experimental?.features?.edit && !this._config.read_only && this._isAdmin());
   }
   _visibleTabs() {
     const tabs = TAB_ORDER.filter((k) => this._config[`show_${k}`] !== false);
@@ -451,6 +783,7 @@ class PaperlessManagerCard extends HTMLElement {
     this._applyColors();
     const main = this.shadowRoot.getElementById("main");
     main.innerHTML = this._mainHtml();
+    this._msw.fuellen(this.shadowRoot);
     if (this._popup) this._renderPopup();
   }
 
@@ -620,10 +953,10 @@ class PaperlessManagerCard extends HTMLElement {
   }
 
   // ---- Einstellungen -----------------------------------------------------------------------
-  _acc_(key, icon, title, body, { meta = "", cls = "" } = {}) {
+  _acc_(key, icon, title, body, { meta = "", cls = "", badge = "" } = {}) {
     return `<details class="acc ${cls}" data-k="${key}" ${this._acc[key] ? "open" : ""}>
       <summary class="acc-sum"><ha-icon icon="${icon}"></ha-icon><span class="grow">${esc(title)}</span><span class="meta">${meta}</span></summary>
-      <div class="acc-body">${body}</div></details>`;
+      <div class="acc-body">${badge ? this._msw.zeile(badge, "x") : ""}${body}</div></details>`;
   }
   _line(k, v) {
     return `<div class="line"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`;
@@ -658,14 +991,7 @@ class PaperlessManagerCard extends HTMLElement {
     const opt = this._line(this._t("opt_interval"), `${esc(s.options?.scan_interval)} s`) + this._line(this._t("opt_max"), esc(s.options?.max_documents)) + `<div class="hint" style="margin:.4em 0 0">${esc(this._t("opt_hint"))}</div>`;
     out.push(this._acc_("options", "mdi:tune", this._t("acc_options"), opt));
 
-    if (this._config.show_experimental) {
-      let exp = `<div class="hint" style="margin:.2em 0 .5em">${esc(this._t("exp_info"))}</div>`;
-      for (const [key, meta] of Object.entries(EXPERIMENTAL)) {
-        const on = !!s.experimental?.features?.[key];
-        exp += this._line(`${this._t(meta.label)}`, `<span class="badge exp">${esc(this._t("badge_exp"))}</span> ${esc(this._t(on ? "exp_backend_on" : "exp_backend_off"))}`);
-      }
-      out.push(this._acc_("exp", "mdi:flask-outline", this._t("acc_exp"), exp));
-    }
+    out.push(this._msw.einstellungen());
     return out.join("");
   }
 
@@ -727,6 +1053,7 @@ class PaperlessManagerCard extends HTMLElement {
     }
     this._popupSigLast = this._popupSig();
     host.innerHTML = p.type === "doc" ? this._docPopupHtml() : this._classPopupHtml();
+    this._msw.fuellen(this.shadowRoot);
     const body = host.querySelector(".dbody");
     if (body) body.scrollTop = scroll;
   }
@@ -750,7 +1077,7 @@ class PaperlessManagerCard extends HTMLElement {
       this._line(this._t("f_asn"), esc(d.asn ?? "–")) + this._line(this._t("f_pages"), esc(d.pages ?? "–")) + this._line(this._t("f_file"), esc(d.file || "–"));
     if (paperless) info += `<div class="actions"><a class="btn small" style="text-decoration:none" href="${esc(paperless)}" target="_blank" rel="noopener noreferrer">${esc(this._t("open_paperless"))}</a></div>`;
     let html = this._acc_("doc-info", "mdi:information-outline", this._t("sec_info"), info);
-    if (this._canEdit()) html += this._acc_("doc-edit", "mdi:pencil", this._t("sec_edit"), this._editForm(d), { meta: `<span class="badge exp">${esc(this._t("badge_exp"))}</span>` });
+    if (this._canEdit()) html += this._acc_("doc-edit", "mdi:pencil", this._t("sec_edit"), this._editForm(d), { badge: "edit" });
     if (this._isAdmin()) html += this._acc_("doc-content", "mdi:text-box-search-outline", this._t("sec_content"), this._contentHtml(d.id));
     return this._dialog("mdi:file-document-outline", d.title, html);
   }
@@ -796,7 +1123,7 @@ class PaperlessManagerCard extends HTMLElement {
       html += this._acc_("doc-edit", "mdi:pencil", this._t("sec_edit"),
         `<div class="f"><label>${esc(this._t("f_name"))}</label><input data-f="name" data-fk="e-name" maxlength="128" value="${esc(this._draft.name)}"></div>
          <div class="actions"><button class="btn primary small" data-act="save-class" ${this._dirty ? "" : "disabled"}>${esc(this._t("save"))}</button><button class="btn small" data-act="reset-doc" ${this._dirty ? "" : "disabled"}>${esc(this._t("cancel"))}</button></div>`,
-        { meta: `<span class="badge exp">${esc(this._t("badge_exp"))}</span>` });
+        { badge: "edit" });
     }
     return this._dialog(icon, x.name, html);
   }
@@ -1008,7 +1335,7 @@ const EDITOR_LABELS = {
   show_tags: "Kategorie „Tags“ anzeigen", show_settings: "Kategorie „Einstellungen“ anzeigen",
   max_rows: "Zeilen pro Seite", zoom: "Zoom (%)", show_stats: "Statistik-Chips anzeigen", show_search: "Suchfeld anzeigen", show_filter_bar: "Sortierung anzeigen", default_sort: "Standard-Sortierung",
   show_col_correspondent: "Spalte Korrespondent", show_col_type: "Spalte Dokumenttyp", show_col_date: "Spalte Datum", show_col_tags: "Spalte Tags", show_col_pages: "Spalte Seiten",
-  read_only: "Nur lesen (keine Bearbeiten-Elemente)", show_experimental: "Experimentelle Funktionen anzeigen",
+  read_only: "Nur lesen (keine Bearbeiten-Elemente)",
 };
 const COLOR_LABELS = { tab_active: "Aktiver Tab", success: "Erfolg (grün)", warning: "Warnung (orange)", error: "Fehler (rot)", info: "Info (blau)", row_icon: "Zeilensymbole (alle)", live_banner: "Banner" };
 const TAB_LABELS_DE = { documents: "Dokumente", correspondents: "Korrespondenten", types: "Dokumenttypen", tags: "Tags", settings: "Einstellungen" };
@@ -1064,7 +1391,6 @@ class PaperlessManagerCardEditor extends HTMLElement {
         { name: "", type: "expandable", title: "Spalten", flatten: true, schema: ["correspondent", "type", "date", "tags", "pages"].map((k) => ({ name: `show_col_${k}`, selector: { boolean: {} } })) },
       ] },
       { name: "", type: "expandable", title: "Bearbeiten", flatten: true, schema: [{ name: "read_only", selector: { boolean: {} } }] },
-      { name: "", type: "expandable", title: "Experimentell", flatten: true, schema: [{ name: "show_experimental", selector: { boolean: {} } }] },
     );
     return schema;
   }

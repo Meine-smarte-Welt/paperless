@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Paperless-ngx verbinden",
-        "description": "Adres van je Paperless-ngx-instantie en een API-token (Paperless: Mijn profiel → API-token). Voor bewerken heeft de gebruiker wijzigingsrechten nodig.",
+        "description": "Adres van je Paperless-ngx-instantie en een API-token (Paperless: Mijn profiel → API-token). Voor bewerken heeft de gebruiker wijzigingsrechten nodig.\n\nBevalt de integratie? Abonneer je op het kanaal: {abo_url} · Steunen: {linktree_url}",
         "data": {
           "url": "Adres (URL)",
           "api_key": "API-token",
@@ -16,7 +16,8 @@
           "url": "Adres (URL)",
           "api_key": "API-token",
           "verify_ssl": "SSL-certificaat controleren"
-        }
+        },
+        "description": "Bevalt de integratie? Abonneer je op het kanaal: {abo_url} · Steunen: {linktree_url}"
       },
       "reauth_confirm": {
         "title": "Opnieuw aanmelden",
@@ -43,12 +44,10 @@
     "step": {
       "init": {
         "title": "Paperless Manager – opties",
-        "description": "Geïnstalleerde versie: {version}\n{update_info}\n\nDe schakelaars voor afzonderlijke experimentele functies verschijnen zodra de hoofdschakelaar is opgeslagen.",
+        "description": "Geïnstalleerde versie: {version}\n{update_info}\n\nBevalt de integratie? Abonneer je op het kanaal: {abo_url} · Steunen: {linktree_url}",
         "data": {
           "scan_interval": "Pollinginterval (seconden)",
-          "max_documents": "Aantal geladen documenten (nieuwste eerst)",
-          "experimental_enabled": "Experimentele functies tonen",
-          "exp_edit": "Experimenteel: documenten en namen bewerken"
+          "max_documents": "Aantal geladen documenten (nieuwste eerst)"
         }
       }
     }

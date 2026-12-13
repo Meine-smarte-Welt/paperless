@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 073687862a3ff5e8f7168b959792c58d4ff386e837f486279a162924612e077f
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): f271dd031c6e3a9b77284308304f3f95c37d52ea1a26d9e6e07f689ab8ad302c
 """Einrichtung und Optionen."""
 from __future__ import annotations
 
@@ -37,17 +37,20 @@ from .const import (
     DEFAULT_MAX_DOCUMENTS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    LINKTREE_URL,
     LOGGER,
     MAX_MAX_DOCUMENTS,
     MAX_SCAN_INTERVAL,
     MIN_MAX_DOCUMENTS,
     MIN_SCAN_INTERVAL,
-    OPT_EXP_EDIT,
-    OPT_EXPERIMENTAL,
     OPT_MAX_DOCUMENTS,
     OPT_SCAN_INTERVAL,
     VERSION,
+    YOUTUBE_URL,
 )
+
+# Hinweis mit Abo-Link und Linktree (Regelwerk 12, 0.13); die URLs stehen nicht in den Übersetzungen.
+_HINT = {"abo_url": YOUTUBE_URL, "linktree_url": LINKTREE_URL}
 
 USER_SCHEMA = vol.Schema(
     {
@@ -133,6 +136,7 @@ class PaperlessManagerConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input or {}),
             errors=errors,
+            description_placeholders=_HINT,
         )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -151,6 +155,7 @@ class PaperlessManagerConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, suggested),
             errors=errors,
+            description_placeholders=_HINT,
         )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
@@ -184,8 +189,6 @@ class PaperlessManagerOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         opts = self.config_entry.options
         if user_input is not None:
-            if not user_input.get(OPT_EXPERIMENTAL):
-                user_input[OPT_EXP_EDIT] = False
             return self.async_create_entry(data=user_input)
 
         fields: dict[Any, Any] = {
@@ -195,12 +198,7 @@ class PaperlessManagerOptionsFlow(OptionsFlow):
             vol.Required(OPT_MAX_DOCUMENTS, default=opts.get(OPT_MAX_DOCUMENTS, DEFAULT_MAX_DOCUMENTS)): NumberSelector(
                 NumberSelectorConfig(min=MIN_MAX_DOCUMENTS, max=MAX_MAX_DOCUMENTS, step=25, mode=NumberSelectorMode.BOX)
             ),
-            vol.Required(OPT_EXPERIMENTAL, default=opts.get(OPT_EXPERIMENTAL, False)): BooleanSelector(),
         }
-        # Einzelschalter erst sichtbar, wenn der Hauptschalter schon aktiv gespeichert ist (Regelwerk 07)
-        if opts.get(OPT_EXPERIMENTAL, False):
-            fields[vol.Required(OPT_EXP_EDIT, default=opts.get(OPT_EXP_EDIT, False))] = BooleanSelector()
-
         checker = getattr(getattr(self.config_entry, "runtime_data", None), "update_checker", None)
         texts = UPDATE_TEXTS[_lang(self.hass.config.language)]
         info = texts["unknown"]
@@ -214,5 +212,5 @@ class PaperlessManagerOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(fields),
-            description_placeholders={"version": VERSION, "update_info": info},
+            description_placeholders={"version": VERSION, "update_info": info, **_HINT},
         )

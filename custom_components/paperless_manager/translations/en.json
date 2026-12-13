@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect Paperless-ngx",
-        "description": "Address of your Paperless-ngx instance and an API token (Paperless: My Profile → API token). Editing requires change permissions for the user.",
+        "description": "Address of your Paperless-ngx instance and an API token (Paperless: My Profile → API token). Editing requires change permissions for the user.\n\nLike this integration? Subscribe to the channel: {abo_url} · Support: {linktree_url}",
         "data": {
           "url": "Address (URL)",
           "api_key": "API token",
@@ -16,7 +16,8 @@
           "url": "Address (URL)",
           "api_key": "API token",
           "verify_ssl": "Verify SSL certificate"
-        }
+        },
+        "description": "Like this integration? Subscribe to the channel: {abo_url} · Support: {linktree_url}"
       },
       "reauth_confirm": {
         "title": "Sign in again",
@@ -43,12 +44,10 @@
     "step": {
       "init": {
         "title": "Paperless Manager – options",
-        "description": "Installed version: {version}\n{update_info}\n\nThe switches for individual experimental features appear once the main switch is saved.",
+        "description": "Installed version: {version}\n{update_info}\n\nLike this integration? Subscribe to the channel: {abo_url} · Support: {linktree_url}",
         "data": {
           "scan_interval": "Polling interval (seconds)",
-          "max_documents": "Number of loaded documents (newest first)",
-          "experimental_enabled": "Show experimental features",
-          "exp_edit": "Experimental: edit documents and names"
+          "max_documents": "Number of loaded documents (newest first)"
         }
       }
     }
